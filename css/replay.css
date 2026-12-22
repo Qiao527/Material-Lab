@@ -2,6 +2,8 @@
 #replay{padding-top:clamp(88px,11vw,168px)}
 .bridge{min-height:72vh;display:grid;align-content:center;text-align:center}
 .bridge p{max-width:22em;margin-inline:auto;font-size:clamp(24px,2.7vw,38px);line-height:1.12;letter-spacing:-.05em}
+.dark.bridge{min-height:64vh;padding-bottom:clamp(24px,3vw,48px)}
+.dark.bridge+#replay{padding-top:clamp(56px,7vw,104px)}
 .demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}
 
 /* the 3D view */

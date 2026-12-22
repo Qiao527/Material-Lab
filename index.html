@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/push.css">
 <link rel="stylesheet" href="css/proof.css">
+<link rel="stylesheet" href="css/arms.css">
 <link rel="stylesheet" href="css/replay.css">
 <link rel="stylesheet" href="css/log.css">
 <script>document.documentElement.classList.add('js')</script>
@@ -31,7 +32,7 @@
 
 <nav class="nav" id="nav" aria-label="Main">
   <a href="#top" class="logo" aria-label="Maat, back to top"><b>Maat</b><span>M.</span></a>
-  <ul><li class="x"><a href="#method">Method</a></li><li><a href="#proof">Proof</a></li><li><a href="#replay">Replay</a></li><li><a href="#log">Your log</a></li></ul>
+  <ul><li class="x"><a href="#method">Method</a></li><li><a href="#proof">Proof</a></li><li class="x2"><a href="#arms">Second robot</a></li><li><a href="#replay">Replay</a></li><li><a href="#log">Your log</a></li></ul>
 </nav>
 
 <main>
@@ -143,14 +144,101 @@
     </div>
     <div class="limits">
       <div data-r><span class="label">Shows</span><h3>One old log is enough</h3><p class="note">On an arm that logs joint torque, a single recording teaches the arm’s own weight. No force sensor, factory model or new data collection was used. On a later blind test, 28 runs from four tasks it had never seen, Maat matched KUKA’s own estimate in hard contact: 10.3 N against 10.4 N average error above 20 N.</p></div>
-      <div data-r style="--d:.08s"><span class="label">Does not show</span><h3>Arms without torque sensors</h3><p class="note">These arms sense torque in every joint. Most cheaper arms log only motor current, and force recovery there is not yet proven.</p></div>
+      <div data-r style="--d:.08s"><span class="label">Does not show</span><h3>Arms without torque sensors</h3><p class="note">These arms sense torque in every joint. Most cheaper arms log only motor current. That case is tested on a second robot, just below.</p></div>
       <div data-r style="--d:.16s"><span class="label">Breaks when</span><h3>Impacts are sharp</h3><p class="note">These logs hold about 10 samples a second, so quick knocks blur. An arm that never lets go can have constant contact mistaken for its own weight.</p></div>
     </div>
   </div>
 </section>
 
-<section class="pale bridge">
-  <div class="wrap"><p data-r>Averages are easy to dress up. So the sensor is <i>switched off</i> below: pick any of the 40 runs, watch the force come back, then turn the sensor on and grade it yourself.</p></div>
+<section class="pale" id="arms" aria-labelledby="aTitle">
+  <div class="wrap">
+    <div class="head">
+      <div class="a-h"><span class="label" data-r>Second robot</span><h2 id="aTitle" data-r>Same idea, a <i>different</i> body.</h2></div>
+      <p class="lead" data-r style="--d:.1s">The KUKA above senses torque in every joint. This arm senses none. OpenManipulator-X is a small servo arm with four joints, and its log holds only motor current. Low-cost arms like it are where much of today’s robot learning data is recorded.</p>
+    </div>
+    <dl class="a-spec" data-r>
+      <div><dt>Arm</dt><dd>ROBOTIS OpenManipulator-X</dd></div>
+      <div><dt>Joints</dt><dd>4, Dynamixel XM430 servos</dd></div>
+      <div><dt>Logged</dt><dd>Motor current only, no torque sensors</dd></div>
+      <div><dt>Test</dt><dd>Held-out pushes along ±x, ±y, ±z, up to about 7&nbsp;N</dd></div>
+    </dl>
+
+    <div class="card paper a-demo" data-r>
+      <div class="a-top">
+        <div class="a-pick"><h3>Six held-out pushes</h3>
+          <div class="a-tabs" id="aTabs" role="tablist" aria-label="Push direction">
+            <button type="button" role="tab" id="aT0" data-p="+x" aria-label="Push plus x" aria-selected="true" aria-controls="aPanel">+x</button><button type="button" role="tab" id="aT1" data-p="−x" aria-label="Push minus x" aria-selected="false" aria-controls="aPanel" tabindex="-1">−x</button><button type="button" role="tab" id="aT2" data-p="+y" aria-label="Push plus y" aria-selected="false" aria-controls="aPanel" tabindex="-1">+y</button><button type="button" role="tab" id="aT3" data-p="−y" aria-label="Push minus y" aria-selected="false" aria-controls="aPanel" tabindex="-1">−y</button><button type="button" role="tab" id="aT4" data-p="+z" aria-label="Push plus z" aria-selected="false" aria-controls="aPanel" tabindex="-1">+z</button><button type="button" role="tab" id="aT5" data-p="−z" aria-label="Push minus z" aria-selected="false" aria-controls="aPanel" tabindex="-1">−z</button>
+          </div></div>
+        <div class="a-stat tab"><span class="label">This push, average error per axis</span>
+          <div class="a-stat-n"><div class="us"><b><span id="aMae">–</span><small>N</small></b><span class="note">Maat</span></div><div><b><span id="aZero">–</span><small>N</small></b><span class="note">guessing zero</span></div></div></div>
+      </div>
+      <div class="a-plot" id="aPanel" role="tabpanel" aria-labelledby="aT0">
+        <div class="a-cvw"><canvas id="c5" class="c2d" role="img" aria-label="Force on x, y and z during one push: the fixture sensor and Maat"></canvas><p class="a-msg" id="aMsg">Loading the pushes…</p></div>
+        <div class="a-tr">
+          <button type="button" class="icon-btn" id="aPlay" aria-label="Play" disabled><svg aria-hidden="true"><use href="#play"/></svg></button>
+          <label class="sr" for="aScrub">Time in push</label><input id="aScrub" class="range" type="range" min="0" max="1" value="0" step="1" disabled>
+          <span class="a-clock tab"><span id="aClock">0.0</span><small> / <span id="aDur">0.0</span> s</small></span>
+        </div>
+        <div class="a-read" id="aRead">
+          <div class="a-rh" aria-hidden="true"><span></span><span>Sensor</span><span>Maat</span><span>Gap</span></div>
+          <div class="a-row"><i class="ax">x</i><span class="c s"><small>Sensor</small><b>–</b></span><span class="c m"><small>Maat</small><b>–</b></span><span class="c g"><small>Gap</small><b>–</b></span></div>
+          <div class="a-row"><i class="ax">y</i><span class="c s"><small>Sensor</small><b>–</b></span><span class="c m"><small>Maat</small><b>–</b></span><span class="c g"><small>Gap</small><b>–</b></span></div>
+          <div class="a-row"><i class="ax">z</i><span class="c s"><small>Sensor</small><b>–</b></span><span class="c m"><small>Maat</small><b>–</b></span><span class="c g"><small>Gap</small><b>–</b></span></div>
+        </div>
+      </div>
+      <div class="a-foot">
+        <div class="a-key"><span class="s">Fixture force sensor</span><span class="m">Maat, from motor current</span></div>
+        <p class="note">Hover, drag or tap the chart to read a moment. Forces are in the robot’s base frame, as the fixture sensor reports them; tabs follow the dataset’s push labels. The sensor is drawn as a centred 5-sample mean (about 0.25&nbsp;s) to calm its noise. The error numbers use its raw readings.</p>
+      </div>
+      <p class="sr" id="aLive" aria-live="polite"></p>
+    </div>
+
+    <div class="a-big tab" data-r>
+      <div class="us"><span class="label">Maat, no force labels</span><b><span data-v="0.65">0.65</span><small>N</small></b><span class="note">average error per axis on held-out pushes</span></div>
+      <div><span class="label">Guessing zero</span><b><span data-v="1.23">1.23</span><small>N</small></b><span class="note">the error if force is simply missing</span></div>
+      <div><span class="label">Supervised, with force labels</span><b>0.36–0.39<small>N</small></b><span class="note">NeuralActuator, trained with this dataset’s force labels, on its own contact test set</span></div>
+    </div>
+    <div class="a-mini tab" data-r style="--d:.06s">
+      <div><span class="label">Follows the sensor</span><p>Correlation <b>x 0.92</b> · <b>y 0.94</b> · <b>z 0.88</b></p></div>
+      <div><span class="label">Finds contact at 2&nbsp;N</span><p>Precision <b>0.96</b> · recall <b>0.92</b></p></div>
+      <div><span class="label">With nothing touching</span><p><b>0.34&nbsp;N</b> false force per axis · <b>0.1%</b> of samples above 2&nbsp;N</p></div>
+    </div>
+
+    <div class="a-how">
+      <h3 data-r>How it reads this arm</h3>
+      <ol class="a-steps">
+        <li data-r><span class="label">01</span><b>Learn the arm</b><p class="note">Its own gravity and friction, from separate free-motion logs. No force labels.</p></li>
+        <li data-r style="--d:.06s"><span class="label">02</span><b>Subtract</b><p class="note">Take that share out of the logged motor current.</p></li>
+        <li data-r style="--d:.12s"><span class="label">03</span><b>Convert</b><p class="note">Current to torque with the servo datasheet constant, 1.78&nbsp;Nm/A.</p></li>
+        <li data-r style="--d:.18s"><span class="label">04</span><b>Solve</b><p class="note">Least squares through the arm’s geometry gives a 3D force at the gripper.</p></li>
+      </ol>
+      <div class="a-oracle" data-r><b class="tab">0.66<small>N</small></b><p>Swap the learned self-model for a matched no-contact replay, an oracle real logs never have, and the error is 0.66&nbsp;N. The self-model is already as good as a perfect replay. What is left sits in the torque constant, the geometry and friction during contact.</p></div>
+    </div>
+
+    <div class="a-duo">
+      <div class="a-ladder">
+        <div class="a-lh"><span class="label" data-r>The ladder</span><h3 data-r>Where force can be read from a log</h3></div>
+        <ol class="rungs">
+          <li class="rung" data-r><span class="rn tab">01</span><div><h4>Joint-torque sensors</h4><span class="ex">KUKA iiwa · Franka · Flexiv</span><p class="note">Shown on 40 KUKA runs: 10.5&nbsp;N average error in contact, against 9.8&nbsp;N for KUKA’s built-in estimate. Where that estimate was logged, Maat adds little.</p></div><span class="a-pill on">Shown</span></li>
+          <li class="rung" data-r><span class="rn tab">02</span><div><h4>Low-cost servo arms, motor current</h4><span class="ex">OpenManipulator-X · SO-101 · Piper · ALOHA</span><p class="note">Shown above: 0.65&nbsp;N on pushes up to about 7&nbsp;N. No vendor force estimate exists here, and these arms have the largest base of robot learning users.</p></div><span class="a-pill on">Shown</span></li>
+          <li class="rung" data-r><span class="rn tab">03</span><div><h4>Industrial cobots that log current</h4><span class="ex">Universal Robots e-Series</span><p class="note">Their logs carry <span class="mono">actual_current</span> at up to 500&nbsp;Hz.</p></div><span class="a-pill nx">Next</span></li>
+          <li class="rung" data-r><span class="rn tab">04</span><div><h4>Humanoids and quasi-direct-drive actuators</h4><span class="ex">Floating base · many contacts</span><p class="note">Favorable physics in each joint. But the base floats, contacts come many at once, and there is little open data.</p></div><span class="a-pill">Later</span></li>
+        </ol>
+      </div>
+      <div class="card paper a-lim" data-r style="--d:.08s">
+        <span class="label">Limits</span><h3>Where it falls short</h3>
+        <div class="a-lim-i"><h4>It needed the arm’s other logs</h4><p class="note">Fitting the arm’s own motion from the push log alone failed on x and z, with correlation near 0.1. It worked once it learned from the same arm’s separate contact-free logs.</p></div>
+        <div class="a-lim-i"><h4>Small static loads are hard</h4><p class="note">With <span class="nw">200–500&nbsp;g</span> held in the gripper, Maat averaged 0.97&nbsp;N against 1.07&nbsp;N for guessing zero. Gear friction in hobby servos carries part of a static load, so part of it never shows up in the current.</p></div>
+        <div class="a-lim-i"><h4>Labels still win</h4><p class="note">NeuralActuator, trained with force labels on this dataset, reports <span class="nw">0.36–0.39&nbsp;N</span> on its contact test set. Maat uses no labels and is about twice as coarse.</p></div>
+      </div>
+    </div>
+
+    <p class="a-cred note" data-r>Data: <a href="https://huggingface.co/datasets/frankzydou/NAD">NAD</a> by Dou et al. (NeuralActuator, RSS 2026), <a href="https://opensource.org/license/mit">MIT licence</a>. Arm geometry: the ROBOTIS <a href="https://github.com/ROBOTIS-GIT/open_manipulator">OpenManipulator-X URDF</a>, <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a>. Maat is not affiliated with ROBOTIS or the NAD authors.</p>
+  </div>
+</section>
+
+<section class="dark bridge">
+  <div class="wrap"><p data-r>Averages are easy to dress up. So the sensor is <i>switched off</i> below: pick any of the 40 KUKA runs, watch the force come back, then turn the sensor on and grade it yourself.</p></div>
 </section>
 
 <section class="dark" id="replay">
@@ -226,7 +314,7 @@
     <h2 data-r style="max-width:14em">What has to be true <i>next.</i></h2>
     <div class="road">
       <div data-r><span class="pill on">Working</span><h3>Joint torque to force</h3><p class="note">One arm model, two setups, three tasks, 40 runs. The engine on this page.</p></div>
-      <div data-r><span class="pill">Next gate</span><h3>Motor current to force</h3><p class="note">Prove it on an arm without torque sensors, on days the method has never seen, against a calibrated physics baseline.</p></div>
+      <div data-r><span class="pill">Next gate</span><h3>Motor current to force</h3><p class="note">A first result is in: 0.65 N on a low-cost servo arm, with no force labels. Still to prove: logs from days the method has never seen, and a calibrated physics baseline.</p></div>
       <div data-r><span class="pill">Then</span><h3>Better robots, not just better numbers</h3><p class="note">Train the same policy with and without recovered force. If the robot does not improve, the data is not worth selling.</p></div>
       <div data-r><span class="pill">The product</span><h3>Your archive, made force-aware</h3><p class="note">Teams hand over logs they already own. They get back force, its direction, a confidence for each moment, and a plain “cannot tell” where the log is not enough.</p></div>
     </div>
@@ -235,7 +323,7 @@
     <footer>
       <div><span class="logo">Maat</span><p class="note" style="margin-top:10px">Founded by Qiao Long. Research stage.</p></div>
       <p class="note">Named after Ma’at, the Egyptian goddess whose feather was weighed against the heart: a way to measure what cannot be seen.</p>
-      <p class="note">Recorded runs: <a href="https://rh20t.github.io/">RH20T</a> by Fang et al., commercial-use scenes 1–5 of configurations 6 and 7, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Joint, force and factory readings were extracted, time-matched and rounded; this adapted data is shared under the same licence. The arm drawing is our own. Maat is not affiliated with KUKA or the RH20T authors.</p>
+      <p class="note">Recorded runs: <a href="https://rh20t.github.io/">RH20T</a> by Fang et al., commercial-use scenes 1–5 of configurations 6 and 7, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Joint, force and factory readings were extracted, time-matched and rounded; this adapted data is shared under the same licence. Second robot: <a href="https://huggingface.co/datasets/frankzydou/NAD">NAD</a> by Dou et al. (NeuralActuator), <a href="https://opensource.org/license/mit">MIT licence</a>, with arm geometry from the ROBOTIS <a href="https://github.com/ROBOTIS-GIT/open_manipulator">OpenManipulator-X URDF</a>, <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache-2.0</a>. The arm drawing is our own. Maat is not affiliated with KUKA, ROBOTIS, or the RH20T or NAD authors.</p>
     </footer>
   </div>
 </section>
@@ -250,6 +338,7 @@
 <script src="js/push.js"></script>
 <script src="js/method.js"></script>
 <script src="js/proof.js"></script>
+<script src="js/arms.js"></script>
 <script src="js/replay.js"></script>
 <script src="js/log.js"></script>
 </body>

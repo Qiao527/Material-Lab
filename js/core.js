@@ -1,5 +1,5 @@
 /* Maat core: shared helpers, smooth scroll, layout cache, reveal, nav, 3D arms, charts, data and the one frame loop.
-   Each page section lives in its own file (hero.js, push.js, method.js, proof.js, replay.js, log.js) and plugs in with Maat.on(). */
+   Each page section lives in its own file (hero.js, push.js, method.js, proof.js, arms.js, replay.js, log.js) and plugs in with Maat.on(). */
 window.Maat = (() => {
 const $ = id => document.getElementById(id), E = window.MaatEngine;
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -81,7 +81,7 @@ function frame(now) {
 /* ---------- start, once every section script has registered ---------- */
 document.addEventListener('DOMContentLoaded', () => {
   geo(); new ResizeObserver(() => geo()).observe(document.querySelector('main'));
-  if (!window.THREE || !window.MaatArm) for (const c of document.querySelectorAll('canvas')) c.style.display = 'none';
+  if (!window.THREE || !window.MaatArm) for (const c of document.querySelectorAll('canvas:not(.c2d)')) c.style.display = 'none';
   const begin = () => { document.body.classList.add('ready'); emit('ready'); requestAnimationFrame(frame); setTimeout(runWarm, 1600) };
   (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 900))]) : Promise.resolve()).then(begin);
   fetch('data/runs.json').then(r => { if (!r.ok) throw 0; return r.json() }).then(d => { runs.push(...d); emit('data', runs); geo() })
