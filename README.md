@@ -88,7 +88,9 @@ index.html        the page
 css/style.css     all styles
 js/engine.js      force recovery: learn the arm, subtract it, solve for force
 js/arm.js         the 3D arm (three.js); original drawing, KUKA LBR iiwa 7 joint geometry
-js/site.js        smooth scrolling, scroll scenes and the interactive demos
+js/core.js        shared helpers, smooth scrolling, the frame loop and data loading
+js/hero.js, push.js, method.js, proof.js, replay.js, log.js
+                  one file per section of the page
 data/runs.json    the 40 recorded runs used on the site
 assets/           screenshots and the social preview image
 ```
