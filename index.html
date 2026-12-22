@@ -61,16 +61,43 @@
 
 <section class="pale" id="push">
   <div class="wrap push">
-    <div class="txt">
+    <div class="p-head">
       <span class="label" data-r>The physics</span>
       <h2 data-r>Push the arm. Watch it <i>feel.</i></h2>
       <p class="lead" data-r>Drag the ring at the gripper. One push spreads into seven joints, each in its own proportion. Run it backwards, and the joints tell you the push.</p>
-      <div class="row" id="presets" data-r style="display:flex;gap:8px;flex-wrap:wrap"></div>
-      <div class="bars tab" id="bars" data-r aria-label="Torque felt in each joint"></div>
-      <div class="readout tab" data-r><b id="eqA">65 N</b><span id="eqB">pushed in</span></div>
-      <p class="note" data-r>Computed live from the arm’s geometry. This part is a physics model, not a recording.</p>
     </div>
-    <div class="stage"><canvas id="c2" aria-label="Robot arm you can push"></canvas><button id="grab" aria-label="Push the gripper: drag, or use the arrow keys"></button><span id="hint">Drag to push</span></div>
+    <div class="stage">
+      <canvas id="c2" aria-label="Robot arm you can push"></canvas>
+      <svg class="p-fx" id="pFx" aria-hidden="true" focusable="false">
+        <path class="p-tether" id="pTether" d="M0 0"/>
+        <circle class="p-anchor" id="pAnchor" r="4" cx="-20" cy="-20"/>
+        <g class="p-arrow" id="pArrow"><path class="p-halo" id="pHalo" pathLength="1" d="M0 0"/><path class="p-shaft" id="pShaft" pathLength="1" d="M0 0"/><path class="p-head" id="pHead" d="M0 0"/></g>
+        <path class="p-arc" id="pArc" d="M0 0"/><text class="p-arct" id="pArcT" x="-99" y="-99"></text>
+      </svg>
+      <span class="p-pulse" id="pPulse" aria-hidden="true"></span>
+      <span class="p-lab t" id="pLabT" aria-hidden="true"></span><span class="p-lab g" id="pLabG" aria-hidden="true"></span>
+      <div class="p-card p-trace" id="pTrace" aria-hidden="true">
+        <div class="p-card-h"><span>Last 3 s</span><span class="p-key"><span class="k a"></span>Pushed<span class="k b"></span>Read back</span></div>
+        <svg id="pTr" focusable="false"><path class="f" id="pTrF" d="M0 0"/><path class="a" id="pTrA" d="M0 0"/><path class="b" id="pTrB" d="M0 0"/></svg>
+      </div>
+      <div class="p-card p-verdict" id="pVerdict" hidden><b id="pVword">Round 1</b><span id="pVline">Seven torques, one hidden push.</span></div>
+      <button id="grab" type="button" aria-label="Push the gripper: drag, or use the arrow keys. Escape lets go."><span class="ring"></span></button>
+      <span id="hint" aria-hidden="true"><span class="in">Drag to push</span></span>
+    </div>
+    <div class="p-panel" data-r>
+      <div class="seg p-mode" role="group" aria-label="Mode"><span class="p-pill" aria-hidden="true"></span><button type="button" data-m="push" aria-pressed="true">Push freely</button><button type="button" data-m="game" aria-pressed="false">Read the joints</button></div>
+      <div class="p-ctl">
+        <div class="p-pre" id="presets" role="group" aria-label="Preset pushes"></div>
+        <div class="p-game" id="pGame" hidden>
+          <button class="btn sm" id="pAct" type="button" aria-disabled="true">Reveal the push</button>
+          <dl class="p-stats tab"><div><dt>Round</dt><dd id="pRound">1</dd></div><div><dt>Streak</dt><dd id="pStreak">0</dd></div><div><dt>Best</dt><dd id="pBest">&ndash;</dd></div></dl>
+        </div>
+      </div>
+      <div class="bars tab" id="bars" aria-label="Torque felt in each joint"></div>
+      <div class="readout tab"><b id="eqA">65 N</b><span id="eqB">pushed in. The seven joints add back up to 65 N.</span></div>
+      <p class="note">Computed live from the arm’s geometry. This part is a physics model, not a recording.</p>
+      <p class="sr" id="pLive" aria-live="polite"></p>
+    </div>
   </div>
 </section>
 
@@ -96,20 +123,26 @@
     <div class="head">
       <h2 data-r>Close to the robot’s <i>own</i> force reading. Without using it.</h2>
       <div data-r style="--d:.1s"><p class="lead">40 public runs on two KUKA setups. Whenever the arm was really pushing, how far was each method from a real force sensor?</p>
-        <div class="run-row"><button class="btn light sm" id="bench">Run all 40 again</button><span class="note tab" id="bt">Runs in your browser</span></div></div>
+        <div class="run-row"><button class="btn light sm" id="bench"><i class="ring" aria-hidden="true"></i><span>Run all 40 again</span></button><div class="run-st"><span class="note tab" id="bt">Runs in your browser</span><span class="prog" aria-hidden="true"><i id="pbar"></i></span></div><span class="sr" id="prLive" aria-live="polite"></span></div></div>
+    </div>
+    <div class="pbar-row" data-r>
+      <span class="label">Show</span>
+      <div class="seg pfl" id="pfl" role="group" aria-label="Which setup to show"><button type="button" data-c="0" aria-pressed="true">All runs<span class="ct tab"></span></button><button type="button" data-c="6" aria-pressed="false">Setup A<span class="ct tab"></span></button><button type="button" data-c="7" aria-pressed="false">Setup B<span class="ct tab"></span></button></div>
     </div>
     <div class="big tab" data-r>
-      <div class="us"><span class="label">Maat</span><b><span data-n="us">10.5</span><small>N</small></b><span class="note">average error in contact, all 28 runs with contact</span></div>
+      <div class="us"><span class="label">Maat<i class="live" aria-hidden="true"></i></span><b><span data-n="us">10.5</span><small>N</small></b><span class="note" id="bigN">average error in contact, all 28 runs with contact</span></div>
       <div><span class="label">Factory reading</span><b><span data-n="fac">9.8</span><small>N</small></b><span class="note">KUKA’s built-in estimate, same runs</span></div>
       <div><span class="label">Assume zero force</span><b><span data-n="none">63.1</span><small>N</small></b><span class="note">the error if force is simply missing</span></div>
     </div>
     <div class="pf">
       <div class="card" data-r><h3 style="margin-bottom:22px">Average error in contact</h3><div id="hbb"></div>
-        <p class="note">Contact means the sensor read above 10 N, which happens in 28 of the 40 runs. In free motion Maat is noisier than the factory reading and shows false spikes, some above 20 N. We compared three settings of one threshold on these same runs; contact error moved by at most 1.2 N.</p></div>
-      <div class="card" data-r style="--d:.08s"><h3>Every run with contact</h3><p class="note" style="margin:8px 0 4px" id="scNote">Teal dots: Maat was closer than the factory reading. Select a dot to replay that run.</p><svg id="sc" role="img" aria-label="Each run: Maat error against the factory reading error"></svg></div>
+        <p class="note">Contact means the sensor read above 10 N, which happens in <span id="hitN">28</span> of the <span id="allN">40</span> runs. In free motion Maat is noisier than the factory reading and shows false spikes, some above 20 N. We compared three settings of one threshold on these same runs; contact error moved by at most 1.2 N.</p></div>
+      <div class="card sc-card" data-r style="--d:.08s"><h3>Every run with contact</h3><p class="note" style="margin:8px 0 4px" id="scNote">Teal dots: Maat was closer than the factory reading. Select a dot to replay that run.</p>
+        <svg id="sc" role="group" aria-label="Each run with contact: Maat error against the factory reading error"></svg>
+        <div class="tip" id="scTip" role="tooltip" aria-hidden="true"></div></div>
     </div>
     <div class="limits">
-      <div data-r><span class="label">Shows</span><h3>One old log is enough</h3><p class="note">On an arm that logs joint torque, a single recording teaches the arm’s own weight. No force sensor, factory model or new data collection was used.</p></div>
+      <div data-r><span class="label">Shows</span><h3>One old log is enough</h3><p class="note">On an arm that logs joint torque, a single recording teaches the arm’s own weight. No force sensor, factory model or new data collection was used. On a later blind test, 28 runs from four tasks it had never seen, Maat matched KUKA’s own estimate in hard contact: 10.3 N against 10.4 N average error above 20 N.</p></div>
       <div data-r style="--d:.08s"><span class="label">Does not show</span><h3>Arms without torque sensors</h3><p class="note">These arms sense torque in every joint. Most cheaper arms log only motor current, and force recovery there is not yet proven.</p></div>
       <div data-r style="--d:.16s"><span class="label">Breaks when</span><h3>Impacts are sharp</h3><p class="note">These logs hold about 10 samples a second, so quick knocks blur. An arm that never lets go can have constant contact mistaken for its own weight.</p></div>
     </div>
@@ -126,18 +159,34 @@
       <h2 data-r>Pick any run. The sensor stays <i>hidden</i> until you check.</h2>
       <p class="lead" data-r style="--d:.1s">Your browser learns the arm from that one log, subtracts it, and turns what is left into force. The real sensor is used only to grade the answer.</p>
     </div>
-    <div class="demo">
-      <div class="card view" data-r><canvas id="c3" aria-label="The recorded motion in 3D with the recovered force"></canvas>
-        <div class="top"><label class="sr" for="run">Recorded run</label><div class="select"><select id="run"></select></div></div>
-        <div class="now tab"><div class="us"><b id="nP">–</b><small>Maat, N</small></div><div><b id="nS">–</b><small>Real sensor, N</small></div><div><b id="nV">–</b><small>Factory reading, N</small></div></div></div>
+    <div class="demo" id="studio">
+      <div class="card view" data-r data-lenis-prevent>
+        <canvas id="c3" tabindex="0" role="img" aria-label="The recorded motion in 3D with the recovered force. Drag to turn it, scroll or pinch to zoom, double-click to reset."></canvas>
+        <div class="top">
+          <button type="button" class="rbtn" id="prevRun" aria-label="Previous run"><svg aria-hidden="true"><use href="#arr"/></svg></button>
+          <label class="sr" for="run">Recorded run</label><div class="select"><select id="run"></select></div>
+          <button type="button" class="rbtn" id="nextRun" aria-label="Next run"><svg aria-hidden="true"><use href="#arr"/></svg></button>
+        </div>
+        <div class="rorbit"><span class="rhint" id="rHint" aria-hidden="true">Drag to turn · scroll to zoom</span><button type="button" class="rbtn" id="rHome" aria-label="Reset the view" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.3 8.4A4.8 4.8 0 1 0 4.9 4.3M4.6 1.9v2.7h2.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+        <div class="ftag" id="ftag" aria-hidden="true"><b id="ftagN">0</b> N</div>
+        <div class="now tab" aria-live="off"><div class="us"><b id="nP">–</b><small>Maat, N</small></div><div class="sen" id="nSw"><b id="nS">··</b><small>Real sensor, N</small></div><div><b id="nV">–</b><small>Factory reading, N</small></div></div>
+      </div>
       <div class="plots">
         <div class="card plot" data-r style="--d:.06s"><header><h3>What the log holds</h3><div class="seg" id="jj" role="group" aria-label="Joint shown"></div></header>
-          <svg id="p1" role="img" aria-label="Logged torque of one joint and the arm’s own share"></svg>
-          <div class="key"><span style="--c:#fff">Logged torque</span><span style="--c:#6f7576">Arm’s own weight and friction, learned</span></div></div>
-        <div class="card plot" data-r style="--d:.12s"><header><h3>Force recovered</h3><button class="switch" id="rev" role="switch" aria-checked="false"><span></span>Real sensor</button></header>
-          <svg id="p2" role="img" aria-label="Recovered force against the real sensor"></svg>
-          <div class="key"><span style="--c:var(--teal-hi)">Maat</span><span style="--c:#fff">Real sensor</span><span id="err" style="--c:transparent"></span></div></div>
-        <div class="card transport" data-r style="--d:.18s"><button class="icon-btn" id="pp" aria-label="Pause"><svg><use href="#pause"/></svg></button><label class="sr" for="scrub">Time in run</label><input id="scrub" class="range" type="range" min="0" value="0"><span class="tab" id="clock">0.0 s</span></div>
+          <div class="rchart"><svg id="p1" tabindex="0" role="img" aria-label="Logged torque of one joint and the arm’s own share. Drag to scrub."></svg><div class="rtip" id="t1" aria-hidden="true"></div></div>
+          <div class="key"><span style="--c:#fff">Logged torque</span><span style="--c:#5d6364" class="thick">Arm’s own weight and friction, learned</span></div></div>
+        <div class="card plot" data-r style="--d:.12s"><header><h3>Force recovered</h3><button type="button" class="switch" id="rev" role="switch" aria-checked="false"><span></span>Real sensor</button></header>
+          <div class="rchart"><svg id="p2" tabindex="0" role="img" aria-label="Recovered force, the factory reading and, once switched on, the real sensor. Drag to scrub."></svg><div class="rtip" id="t2" aria-hidden="true"></div></div>
+          <div class="key"><span style="--c:var(--teal-hi)">Maat</span><span style="--c:#7a8081">Factory reading</span><span style="--c:#fff" id="skey" class="off">Real sensor<small> · hidden</small></span><span class="bd">Contact over 25 N</span></div>
+          <div class="verdict" id="rVerdict" role="status" aria-live="polite"></div></div>
+      </div>
+      <div class="card transport" data-r style="--d:.18s">
+        <div class="t-row"><button type="button" class="icon-btn" id="pp" aria-label="Pause"><svg aria-hidden="true"><use href="#pause"/></svg></button>
+          <div class="rtrack"><div class="rmarks" id="rMarks"></div><label class="sr" for="scrub">Time in run</label><input id="scrub" class="range" type="range" min="0" max="1" value="0"></div>
+          <span class="rclock tab"><span id="rClock">0.0</span><small> / <span id="rDur">0.0</span> s</small></span></div>
+        <div class="t-row2"><div class="revents"><span class="label">Contact</span><div class="rchips" id="rEvents" role="group" aria-label="Moments when the recovered force passes 25 N"></div></div>
+          <p class="rkeys"><span><kbd>Space</kbd>play</span><span><kbd>←</kbd><kbd>→</kbd>step</span><span><kbd>⇧</kbd><kbd>→</kbd>next contact</span><span><kbd>S</kbd>sensor</span><span><kbd>N</kbd><kbd>P</kbd>run</span><span><kbd>R</kbd>reset view</span></p>
+          <div class="seg" id="rSpeed" role="group" aria-label="Playback speed"><button type="button" data-s=".5" aria-pressed="false">0.5×</button><button type="button" data-s="1" aria-pressed="true">1×</button><button type="button" data-s="2" aria-pressed="false">2×</button></div></div>
       </div>
     </div>
   </div>
@@ -150,13 +199,24 @@
       <p class="lead" data-r style="--d:.1s">It never leaves your browser. This first version knows the KUKA LBR iiwa 7; other arms need their own description.</p>
     </div>
     <div class="tool">
-      <div class="card paper" data-r><label for="csv">A CSV with 15 columns: time in seconds, seven joint angles in radians, seven joint torques in Nm. Paste it, choose a file or drop one on the box.</label>
-        <div class="drop" id="drop"><textarea id="csv" spellcheck="false" aria-describedby="msg" placeholder="time,q1,q2,q3,q4,q5,q6,q7,t1,t2,t3,t4,t5,t6,t7&#10;0.000,0.001,0.350,0.000,-1.562,0.000,1.227,-0.001,…"></textarea></div>
-        <div class="actions"><button class="btn" id="go">Recover force<svg><use href="#arr"/></svg></button><button class="btn ghost" id="pick">Choose a file</button><button class="btn ghost" id="ex">Load an example</button><input type="file" id="file" accept=".csv,.txt" tabindex="-1" aria-label="CSV file"></div>
-        <p class="msg" id="msg" role="status"></p></div>
-      <div class="card paper" data-r style="--d:.08s"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h3>Recovered force</h3><button class="btn ghost sm" id="copy">Copy as CSV</button></div>
-        <svg id="p4" role="img" aria-label="Recovered force for your log"></svg>
-        <div class="ev" id="ev"><p class="note empty">Paste a log, or load the example, and the recovered force appears here.</p></div></div>
+      <div class="card paper lg-in" data-r><label for="csv">A CSV with 15 columns: time in seconds, seven joint angles in radians, seven joint torques in Nm. Paste it, choose a file or drop one on the box.</label>
+        <div class="drop" id="drop"><textarea id="csv" spellcheck="false" aria-describedby="msg lgErr" placeholder="time,q1,q2,q3,q4,q5,q6,q7,t1,t2,t3,t4,t5,t6,t7&#10;0.000,0.001,0.350,0.000,-1.562,0.000,1.227,-0.001,…"></textarea>
+          <span class="hintd" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 11V3M4.5 6.5 8 3l3.5 3.5M3 13h10"/></svg>or drop a .csv here</span>
+          <div class="drop-over" aria-hidden="true"><span class="drop-ic"><svg viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 19h14"/></svg></span><b>Drop to read it here</b><span>The file is read on this device. Nothing is uploaded.</span></div></div>
+        <div class="src" id="src" hidden><span class="src-chip"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5L12.5 5v9.5h-8.5z M9 1.5V5h3.5"/></svg><b id="srcName"></b><span class="tab" id="srcRows"></span><button type="button" class="src-x" id="clr" aria-label="Clear the log"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></span></div>
+        <div class="actions"><button class="btn" id="go"><i class="ring" aria-hidden="true"></i><span>Recover force</span><svg><use href="#arr"/></svg></button><button class="btn ghost" id="pick">Choose a file</button><label class="sr" for="ex">Load one of the 40 recorded runs as an example</label><span class="exsel"><select id="ex"><option value="" selected>Load an example run</option></select></span><input type="file" id="file" accept=".csv,.txt,.tsv,text/csv,text/plain" tabindex="-1" aria-label="CSV file"></div>
+        <p class="msg" id="msg" role="status"></p>
+        <div class="lg-err" id="lgErr" hidden></div>
+        <p class="local"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Read on this device only. Nothing is uploaded.</p></div>
+      <div class="card paper lg-out" data-r style="--d:.08s"><div class="lg-h"><h3>Recovered force</h3><button class="btn ghost sm" id="copy" disabled>Copy as CSV</button></div>
+        <div class="chart" id="chart">
+          <svg id="p4" role="img" tabindex="-1" aria-label="Recovered force for your log"></svg>
+          <div class="ctip" id="ctip" aria-hidden="true"></div>
+          <div class="scan" aria-hidden="true"><i></i><span class="label" id="scanT">Reading</span></div>
+          <div class="emp" id="emp"><svg class="emp-g" viewBox="0 0 320 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 78 C40 78 52 76 70 74 S100 30 116 28 S138 70 160 74 S200 76 214 60 S236 16 252 18 S274 72 292 76 L320 78"/></svg>
+            <p class="emp-t">Your recovered force will draw here.</p><p class="note">Paste or drop a log, or open one of the 40 recorded runs.</p><button type="button" class="btn ghost sm" id="try">Try a recorded run<svg><use href="#arr"/></svg></button></div>
+        </div>
+        <div class="ev" id="ev"></div></div>
     </div>
   </div>
 </section>

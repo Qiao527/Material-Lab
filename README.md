@@ -54,6 +54,8 @@ No wrist force sensor, factory force model or new data collection is used. The r
 
 Maat was closer than KUKA's built-in estimate in 10 of the 28 runs. The whole benchmark reruns in your browser on the live site.
 
+**Blind test on unseen tasks.** A separate set of 35 setup-B runs was frozen before anyone looked at its force labels. 34 were complete in the pinned archive; 28 of them come from four tasks never used to build or tune Maat. On those 28 runs, while the sensor read 20 N or more (132 samples), Maat's average error was 10.3 N and KUKA's built-in estimate 10.4 N. Across all 34, Maat 13.9 N and KUKA 12.9 N. Assuming zero force gives 49–66 N.
+
 ### Limits
 
 - Tested on one arm model, which senses torque in every joint. Arms that log only motor current are not yet proven.
