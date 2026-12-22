@@ -32,7 +32,7 @@
     <div class="h-foot fade-in" id="hFoot">
       <p class="lead">Maat reads <i>contact force</i> back out of robot recordings that were never made to measure it.</p>
       <div class="h-cta"><a class="btn ghost" href="#method">How it works</a><a class="btn" href="#replay">Replay a real run<svg><use href="#arr"/></svg></a></div>
-      <div class="facts"><span class="label">Tested on</span><b>40 recorded runs <small>RH20T</small></b><b>KUKA LBR iiwa 7 <small>2 setups</small></b><b>Within 2 N <small>of the robot’s own reading</small></b><b>0 <small>force sensors used</small></b></div>
+      <div class="facts"><span class="label">Tested on</span><b>40 recorded runs <small>RH20T · KUKA LBR iiwa 7</small></b><b>10.5 N <small>average error in contact</small></b><b>9.8 N <small>for KUKA’s built-in estimate</small></b><b>No wrist force sensor <small>used</small></b></div>
     </div>
     <div class="h-second" id="hSecond"><p>Every time a robot touches something, its joints strain against it. That strain is often recorded, and then <i>left unread.</i></p></div>
     <div class="cue" id="cue" aria-hidden="true"></div>
@@ -88,14 +88,14 @@
         <div class="run-row"><button class="btn light sm" id="bench">Run all 40 again</button><span class="note tab" id="bt">Runs in your browser</span></div></div>
     </div>
     <div class="big tab" data-r>
-      <div class="us"><span class="label">Maat, setup A</span><b><span data-n="us6">9.3</span><small>N</small></b><span class="note">average error in contact</span></div>
-      <div><span class="label">Factory reading</span><b><span data-n="fac6">9.6</span><small>N</small></b><span class="note">KUKA’s built-in estimate</span></div>
-      <div><span class="label">No force data</span><b><span data-n="none6">68.3</span><small>N</small></b><span class="note">what is lost without it</span></div>
+      <div class="us"><span class="label">Maat</span><b><span data-n="us">10.5</span><small>N</small></b><span class="note">average error in contact, all 28 runs with contact</span></div>
+      <div><span class="label">Factory reading</span><b><span data-n="fac">9.8</span><small>N</small></b><span class="note">KUKA’s built-in estimate, same runs</span></div>
+      <div><span class="label">Assume zero force</span><b><span data-n="none">63.1</span><small>N</small></b><span class="note">the error if force is simply missing</span></div>
     </div>
     <div class="pf">
       <div class="card" data-r><h3 style="margin-bottom:22px">Average error in contact</h3><div id="hbb"></div>
         <p class="note">Contact means the sensor read above 10 N, which happens in 28 of the 40 runs. In free motion Maat is noisier than the factory reading and shows false spikes, some above 20 N. We compared three settings of one threshold on these same runs; contact error moved by at most 1.2 N.</p></div>
-      <div class="card" data-r style="--d:.08s"><h3>Every run with contact</h3><p class="note" style="margin:8px 0 4px">Teal dots: Maat beat the factory reading. Select a dot to replay that run.</p><svg id="sc" role="img" aria-label="Each run: Maat error against the factory reading error"></svg></div>
+      <div class="card" data-r style="--d:.08s"><h3>Every run with contact</h3><p class="note" style="margin:8px 0 4px" id="scNote">Teal dots: Maat was closer than the factory reading. Select a dot to replay that run.</p><svg id="sc" role="img" aria-label="Each run: Maat error against the factory reading error"></svg></div>
     </div>
     <div class="limits">
       <div data-r><span class="label">Shows</span><h3>One old log is enough</h3><p class="note">On an arm that logs joint torque, a single recording teaches the arm’s own weight. No force sensor, factory model or new data collection was used.</p></div>
@@ -103,6 +103,10 @@
       <div data-r style="--d:.16s"><span class="label">Breaks when</span><h3>Impacts are sharp</h3><p class="note">These logs hold about 10 samples a second, so quick knocks blur. An arm that never lets go can have constant contact mistaken for its own weight.</p></div>
     </div>
   </div>
+</section>
+
+<section class="pale bridge">
+  <div class="wrap"><p data-r>Averages are easy to dress up. So the sensor is <i>switched off</i> below: pick any of the 40 runs, watch the force come back, then turn the sensor on and grade it yourself.</p></div>
 </section>
 
 <section class="dark" id="replay">
@@ -119,7 +123,7 @@
         <div class="card plot" data-r style="--d:.06s"><header><h3>What the log holds</h3><div class="seg" id="jj" role="group" aria-label="Joint shown"></div></header>
           <svg id="p1" role="img" aria-label="Logged torque of one joint and the arm’s own share"></svg>
           <div class="key"><span style="--c:#fff">Logged torque</span><span style="--c:#6f7576">Arm’s own weight and friction, learned</span></div></div>
-        <div class="card plot" data-r style="--d:.12s"><header><h3>Force recovered</h3><button class="switch" id="rev" role="switch" aria-checked="true"><span></span>Real sensor</button></header>
+        <div class="card plot" data-r style="--d:.12s"><header><h3>Force recovered</h3><button class="switch" id="rev" role="switch" aria-checked="false"><span></span>Real sensor</button></header>
           <svg id="p2" role="img" aria-label="Recovered force against the real sensor"></svg>
           <div class="key"><span style="--c:var(--teal-hi)">Maat</span><span style="--c:#fff">Real sensor</span><span id="err" style="--c:transparent"></span></div></div>
         <div class="card transport" data-r style="--d:.18s"><button class="icon-btn" id="pp" aria-label="Pause"><svg><use href="#pause"/></svg></button><label class="sr" for="scrub">Time in run</label><input id="scrub" class="range" type="range" min="0" value="0"><span class="tab" id="clock">0.0 s</span></div>
@@ -136,12 +140,12 @@
     </div>
     <div class="tool">
       <div class="card paper" data-r><label for="csv">A CSV with 15 columns: time in seconds, seven joint angles in radians, seven joint torques in Nm. Paste it, choose a file or drop one on the box.</label>
-        <div class="drop" id="drop"><textarea id="csv" spellcheck="false" aria-describedby="msg"></textarea></div>
+        <div class="drop" id="drop"><textarea id="csv" spellcheck="false" aria-describedby="msg" placeholder="time,q1,q2,q3,q4,q5,q6,q7,t1,t2,t3,t4,t5,t6,t7&#10;0.000,0.001,0.350,0.000,-1.562,0.000,1.227,-0.001,…"></textarea></div>
         <div class="actions"><button class="btn" id="go">Recover force<svg><use href="#arr"/></svg></button><button class="btn ghost" id="pick">Choose a file</button><button class="btn ghost" id="ex">Load an example</button><input type="file" id="file" accept=".csv,.txt" tabindex="-1" aria-label="CSV file"></div>
         <p class="msg" id="msg" role="status"></p></div>
       <div class="card paper" data-r style="--d:.08s"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h3>Recovered force</h3><button class="btn ghost sm" id="copy">Copy as CSV</button></div>
         <svg id="p4" role="img" aria-label="Recovered force for your log"></svg>
-        <div class="ev" id="ev"></div></div>
+        <div class="ev" id="ev"><p class="note empty">Paste a log, or load the example, and the recovered force appears here.</p></div></div>
     </div>
   </div>
 </section>

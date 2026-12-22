@@ -42,10 +42,11 @@ const idle = f => (window.requestIdleCallback || (g => setTimeout(g, 60)))(f, { 
 
 /* ---------- hero ---------- */
 const HV = [{ az: -1, el: .02, dist: 1.16, tx: .06, ty: -.02, tz: .6 }, { az: .85, el: .3, dist: 1.9, tx: .1, ty: 0, tz: .6 }];
-let heroP = -1;
+let heroP = -1, heroDraw = 0;
 function hero(now) {
-  const p = prog('top'), a = A.hero, t = ease(p), drift = still ? 0 : Math.sin(now / 2800) * .03;
-  if (p !== heroP) {
+  const p = prog('top'), a = A.hero, t = ease(p), drift = still ? 0 : Math.sin(now / 2800) * .03, moved = p !== heroP;
+  if (!moved && now - heroDraw < 33) return; heroDraw = now;
+  if (moved) {
     const out = clamp(1 - p * 3.4, 0, 1), inn = band(p, .4, .62) * (1 - band(p, .9, 1));
     $('hTitle').style.opacity = out; $('hTitle').style.transform = `translate3d(0,${-p * 120}px,0)`;
     $('hFoot').style.opacity = clamp(1 - p * 4.5, 0, 1); $('hFoot').style.visibility = p > .24 ? 'hidden' : 'visible';
@@ -74,14 +75,14 @@ function pushDraw() {
   $('eqA').textContent = m < 1 ? '0 N' : `${m.toFixed(0)} N`; $('eqB').textContent = m < 1 ? 'No push. The joints carry only the arm.' : `pushed in. The seven joints add back up to ${b.toFixed(0)} N.`;
   const a = A.push; if (!a) { $('grab').hidden = $('hint').hidden = true; return }
   a.setView(PV); a.setPose(HOME); a.setForce(m < 1 ? null : F, .75); a.setLoads(tau.map(v => clamp(Math.abs(v) / 45, 0, 1))); a.render();
-  const [x, y] = a.project(a.tip()); for (const id of ['grab', 'hint']) { $(id).style.left = x + 'px'; $(id).style.top = y + 'px' }
+  const [x, y] = a.project(a.tip()); for (const id of ['grab', 'hint']) { $(id).style.left = x + 'px'; $(id).style.top = y + 'px' } $('hint').classList.toggle('flip', x + 190 > $('c2').clientWidth)
 }
 { let from = null; const g = $('grab');
-  g.onpointerdown = e => { from = [e.clientX, e.clientY]; g.setPointerCapture(e.pointerId); $('hint').style.opacity = 0; lenis && lenis.stop() };
+  g.onpointerdown = e => { from = [e.clientX, e.clientY]; g.setPointerCapture(e.pointerId); $('hint').style.opacity = 0 };
   g.onpointermove = e => { const a = A.push; if (!from || !a) return; const t = a.tip(), o = a.project(t), M = [0, 1, 2].map(i => { const q = [...t]; q[i] += .1; const s = a.project(q); return [s[0] - o[0], s[1] - o[1]] });
     const dx = e.clientX - from[0], dy = e.clientY - from[1], p = M.reduce((s, r) => s + r[0] * r[0], 0), q = M.reduce((s, r) => s + r[0] * r[1], 0), r = M.reduce((s, r) => s + r[1] * r[1], 0), D = p * r - q * q || 1, u = (r * dx - q * dy) / D, v = (p * dy - q * dx) / D;
     const d = M.map(z => z[0] * u + z[1] * v), n = Math.hypot(...d) || 1, N = Math.min(120, Math.hypot(dx, dy) * .6); F = d.map(z => z / n * N); pushDirty = true; [...$('presets').children].forEach(c => c.setAttribute('aria-pressed', false)) };
-  g.onpointerup = g.onpointercancel = () => { from = null; lenis && lenis.start() };
+  g.onpointerup = g.onpointercancel = () => { from = null };
   g.onkeydown = e => { const k = { ArrowUp: [0, 0, 8], ArrowDown: [0, 0, -8], ArrowLeft: [0, -8, 0], ArrowRight: [0, 8, 0] }[e.key]; if (k) { e.preventDefault(); F = F.map((f, i) => clamp(f + k[i], -120, 120)); pushDirty = true } } }
 
 /* ---------- charts ---------- */
@@ -101,7 +102,7 @@ function plot(svg, t, series, o = {}) {
 
 /* ---------- data ---------- */
 let runs = [];
-const label = r => { const m = r.scene.match(/task_0*(\d+)_user_0*(\d+)_scene_0*(\d+)/); return `Task ${m[1]}, operator ${m[2]}, take ${m[3]}` };
+const label = r => { const m = r.scene.match(/task_0*(\d+)_user_0*(\d+)_scene_0*(\d+)/); return `Task ${m[1]} · operator ${m[2]} · take ${m[3]}` };
 const kAt = (t, time) => { let k = 0; while (k < t.length - 1 && t[k + 1] <= time) k++; return k };
 const qAt = (r, time) => { const k = kAt(r.t, time), j = Math.min(k + 1, r.t.length - 1), f = j > k ? clamp((time - r.t[k]) / (r.t[j] - r.t[k]), 0, 1) : 0; return { k, q: r.q[k].map((v, i) => mix(v, r.q[j][i], f)) } };
 
@@ -113,9 +114,9 @@ function mBuild() {
   const raw = r.tau.map(x => x[1]), self = M.res.self.map(x => x[1]); let lo = Math.min(...raw, ...self), hi = Math.max(...raw, ...self); const pad = (hi - lo) * .12; lo -= pad; hi += pad;
   const X = t => 4 + (w - 8) * t / T, Y = v => 18 + (h - 38) * (1 - (v - lo) / (hi - lo));
   const area = path(r.t, raw, X, Y) + self.map((v, i) => [v, i]).reverse().map(([v, i]) => 'L' + X(r.t[i]).toFixed(1) + ' ' + Y(v).toFixed(1)).join('') + 'Z';
-  let ticks = ''; for (let v = 0; v <= T / 1000; v += 2) ticks += `<text x="${X(v * 1000)}" y="${h - 3}">${v}s</text>`;
+  let ticks = ''; for (let v = 0; v <= T / 1000 - 1; v += 2) ticks += `<text x="${X(v * 1000)}" y="${h - 3}">${v}s</text>`;
   s.innerHTML = `<defs><clipPath id="mclip"><rect id="mrect" x="0" y="0" width="0" height="${h}"/></clipPath></defs>
-  <text x="4" y="11">Joint 2 torque, Nm</text><g clip-path="url(#mclip)">
+  <text x="4" y="11">Joint 2 torque, Nm</text><path d="${path(r.t, raw, X, Y)}" fill="none" stroke="#1e1f1f" stroke-opacity=".12" stroke-width="1.2"/><g clip-path="url(#mclip)">
   <g id="mDots">${raw.map((v, i) => `<circle cx="${X(r.t[i]).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.3" fill="${M.res.used[i] ? '#1e1f1f' : '#12b5a0'}"/>`).join('')}</g>
   <path id="mFill" d="${area}" fill="#12b5a0" fill-opacity=".3" opacity="0"/>
   <path id="mRaw" d="${path(r.t, raw, X, Y)}" fill="none" stroke="#1e1f1f" stroke-width="1.2" opacity="0"/>
@@ -134,25 +135,26 @@ function method() {
   [...$('rail').children].forEach((e, i) => { e.style.setProperty('--f', clamp((p - i / 3) * 3, 0, 1) * 100 + '%'); e.classList.toggle('on', i <= s) });
   const { k, q } = qAt(M.run, time), mag = M.res.mag[k];
   $('mClock').textContent = `Recorded run · ${(time / 1000).toFixed(1)} s`; $('mRead').style.opacity = w2;
-  $('mP').textContent = mag.toFixed(0); $('mS').textContent = E.norm(M.run.sensor[k]).toFixed(0);
+  const kp = time > M.tPeak ? M.run.t.indexOf(M.tPeak) : k; $('mP').textContent = M.res.mag[kp].toFixed(0); $('mS').textContent = E.norm(M.run.sensor[kp]).toFixed(0);
   const a = A.method; if (!a) return;
   a.setView(Object.assign({}, MV, { az: MV.az + p * .55 })); a.setPose(q); a.setForce(w2 > .5 && mag > 8 ? M.res.force[k] : null, .8);
   a.setLoads(M.res.contact[k].map(v => w2 * clamp(Math.abs(v) / 30, 0, 1))); a.render();
 }
 
 /* ---------- replay ---------- */
-let cur = null, res = null, rk = 0, clock = 0, playing = !still, joint = 1, showS = true, last = 0;
+let cur = null, res = null, rk = 0, clock = 0, playing = !still, joint = 1, showS = false, last = 0, grade = '';
 const RV = { az: -.95, el: .16, dist: 3, tx: .25, ty: 0, tz: .4 };
 $('jj').innerHTML = HOME.map((_, i) => `<button data-j="${i}" aria-label="Joint ${i + 1}" aria-pressed="${i === 1}">${i + 1}</button>`).join('');
 $('jj').onclick = e => { const b = e.target.closest('button'); if (!b) return; joint = +b.dataset.j; [...$('jj').children].forEach((c, i) => c.setAttribute('aria-pressed', i === joint)); charts() };
-$('rev').onclick = () => { showS = !showS; $('rev').setAttribute('aria-checked', showS); charts(); tick() };
+$('rev').onclick = () => { showS = !showS; $('rev').setAttribute('aria-checked', showS); gradeText(); charts(); tick() };
+const gradeText = () => { $('err').textContent = showS ? grade : 'Turn the sensor on to grade this run.' };
 const setPlay = v => { playing = v; $('pp').innerHTML = `<svg><use href="#${v ? 'pause' : 'play'}"/></svg>`; $('pp').setAttribute('aria-label', v ? 'Pause' : 'Play') };
 $('pp').onclick = () => { if (!playing && cur && rk >= cur.t.length - 1) { rk = 0; clock = 0 } setPlay(!playing) };
 $('scrub').oninput = e => { setPlay(false); rk = +e.target.value; clock = cur.t[rk]; tick() };
 function load(i) {
   cur = runs[i]; res = E.recover(cur); $('run').value = i; $('scrub').max = cur.t.length - 1;
   const y = cur.sensor.map(E.norm), s = E.score(res.mag, y), v = E.score(cur.vendor.map(E.norm), y);
-  $('err').textContent = s.hit === null ? 'Almost nothing touches the arm in this run.' : `Error in contact: Maat ${s.hit.toFixed(1)} N, factory ${v.hit.toFixed(1)} N`;
+  grade = s.hit === null ? 'Almost nothing touches the arm in this run.' : `Error in contact: Maat ${s.hit.toFixed(1)} N, factory ${v.hit.toFixed(1)} N`; gradeText();
   const pk = res.mag.indexOf(Math.max(...res.mag)); rk = Math.max(0, pk - 25); clock = cur.t[rk]; charts(); tick();
 }
 function charts() {
@@ -176,19 +178,20 @@ const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 function bench(force) {
   if (benching || (benched && !force) || !runs.length) return; benching = true; $('bench').disabled = true; pts = [];
   let i = 0, busy = 0; const one = dl => { do { const a = performance.now(), r = runs[i], y = r.sensor.map(E.norm); pts.push({ i, cfg: r.cfg, us: E.score(E.recover(r).mag, y).hit, fac: E.score(r.vendor.map(E.norm), y).hit, none: E.score(y.map(() => 0), y).hit }); busy += performance.now() - a; i++ } while (i < runs.length && dl && dl.timeRemaining && dl.timeRemaining() > 18);
-    $('bt').textContent = `${i} of ${runs.length} runs`; if (i < runs.length) idle(one); else { benching = false; benched = true; $('bench').disabled = false; $('bt').textContent = `${runs.length} runs, ${runs.reduce((s, r) => s + r.t.length, 0).toLocaleString('en-US')} samples, ${(busy / 1000).toFixed(1)} s of computing on this device`; drawBench() } };
+    $('bt').textContent = `Running ${i} of ${runs.length}`; $('bench').textContent = 'Running…'; if (i < runs.length) idle(one); else { benching = false; benched = true; $('bench').disabled = false; $('bench').textContent = 'Run all 40 again'; $('bt').textContent = `${runs.length} runs, ${runs.reduce((s, r) => s + r.t.length, 0).toLocaleString('en-US')} samples, ${(busy / 1000).toFixed(1)} s of computing on this device`; drawBench() } };
   idle(one);
 }
-function stats(c) { const a = pts.filter(p => p.us !== null && p.cfg === c); return { us: mean(a.map(p => p.us)), fac: mean(a.map(p => p.fac)), none: mean(a.map(p => p.none)) } }
+function stats(c) { const a = pts.filter(p => p.us !== null && (c === 0 || p.cfg === c)); return { us: mean(a.map(p => p.us)), fac: mean(a.map(p => p.fac)), none: mean(a.map(p => p.none)) } }
 function count(el, to, d = 1) { if (still) { el.textContent = to.toFixed(d); return } const t0 = performance.now(), f = n => { const k = clamp((n - t0) / 1400, 0, 1), e = 1 - Math.pow(1 - k, 4); el.textContent = (to * e).toFixed(d); if (k < 1) requestAnimationFrame(f) }; requestAnimationFrame(f) }
 let bigShown = false;
-function showBig() { if (bigShown || !benched || !document.querySelector('.big').classList.contains('in')) return; bigShown = true; const s = stats(6); for (const [k, v] of [['us6', s.us], ['fac6', s.fac], ['none6', s.none]]) count(document.querySelector(`[data-n=${k}]`), v) }
+function showBig() { if (bigShown || !benched || !document.querySelector('.big').classList.contains('in')) return; bigShown = true; const s = stats(0); for (const [k, v] of [['us', s.us], ['fac', s.fac], ['none', s.none]]) count(document.querySelector(`[data-n=${k}]`), v) }
 document.querySelector('.big').addEventListener('reveal', showBig);
 function drawBench() {
-  $('hbb').innerHTML = [6, 7].map(c => { const s = stats(c), v = [['No force data', s.none, ''], ['Factory reading', s.fac, ''], ['Maat', s.us, 'us']];
+  $('hbb').innerHTML = [6, 7].map(c => { const s = stats(c), v = [['Assume zero force', s.none, ''], ['Factory reading', s.fac, ''], ['Maat', s.us, 'us']];
     return `<div class="setup"><span class="label" style="margin-bottom:8px">${c === 6 ? 'Setup A' : 'Setup B'}</span>${v.map(([n, x, k]) => `<div class="hb ${k}">${n}<span data-w="${x / s.none * 100}"></span><em>${x.toFixed(1)}</em></div>`).join('')}</div>` }).join('');
   const grow = () => $('hbb').querySelectorAll('span[data-w]').forEach(e => { e.style.width = e.dataset.w + '%' });
   $('hbb').closest('.card').classList.contains('in') ? requestAnimationFrame(() => requestAnimationFrame(grow)) : $('hbb').closest('.card').addEventListener('reveal', grow, { once: true });
+  const hit = pts.filter(p => p.us !== null); $('scNote').textContent = `Teal dots: Maat was closer than the factory reading, in ${hit.filter(p => p.us < p.fac).length} of ${hit.length} runs. Select a dot to replay that run.`;
   drawScatter(); showBig();
 }
 function drawScatter() {
@@ -205,7 +208,7 @@ $('bench').onclick = () => bench(true);
 let mine = null;
 const toCSV = r => 'time,q1,q2,q3,q4,q5,q6,q7,t1,t2,t3,t4,t5,t6,t7\n' + r.t.map((t, i) => [(t / 1000).toFixed(3), ...r.q[i], ...r.tau[i]].join(',')).join('\n');
 function analyse(text) {
-  const say = (m, bad) => { $('msg').textContent = m; $('msg').classList.toggle('bad', !!bad) };
+  const say = (m, bad) => { $('msg').textContent = m; $('msg').classList.toggle('bad', !!bad); if (bad) { mine = null; $('p4').innerHTML = ''; $('ev').innerHTML = '<p class="note empty">Fix the log above and try again.</p>' } };
   const rows = text.trim().split(/\r?\n/).map(l => l.split(/[,;\t]/).map(s => s.trim() === '' ? NaN : +s)).filter((r, i) => i || r.every(Number.isFinite));
   const bad = rows.findIndex(r => r.length !== 15 || !r.every(Number.isFinite));
   if (bad >= 0) return say(`Data row ${bad + 1} does not hold 15 numbers. Check the columns and try again.`, 1);
@@ -232,14 +235,15 @@ $('csv').setAttribute('data-lenis-prevent', '');
 
 /* ---------- one loop for everything ---------- */
 function size() { geo(); for (const k in A) if (A[k]) A[k].resize(); pushDirty = true; heroP = -1; mBuild(); charts(); drawScatter(); drawMine(); tick() }
-let rz; new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(size, 90) }).observe(document.body);
+let rz, lw = innerWidth; addEventListener('resize', () => { if (innerWidth === lw && Math.abs(innerHeight - G.vh) < 140) { geo(); return } lw = innerWidth; clearTimeout(rz); rz = setTimeout(size, 120) });
+new ResizeObserver(() => geo()).observe(document.querySelector('main'));
 function frame(now) {
   const dt = Math.min(100, now - (last || now)); last = now;
   if (lenis) lenis.raf(now);
   navTick();
   if (near('top', 0)) hero(now);
   if (near('push') && pushDirty) { if (A.push === undefined) arm('push', 'c2', 'light'); pushDraw(); pushDirty = false }
-  if (near('method')) { if (A.method === undefined) { arm('method', 'c4', 'light'); mP = -1 } method() }
+  if (near('method')) { if (A.method === undefined) { arm('method', 'c4', 'light', { maxPixelRatio: 1.5 }); mP = -1 } method() }
   if (near('replay')) { if (A.replay === undefined) { arm('replay', 'c3', 'dark'); tick() }
     if (cur && playing) { clock += dt; if (clock >= cur.t[cur.t.length - 1]) { clock = 0; rk = 0 } rk = kAt(cur.t, clock); tick() } }
   if (near('proof', 900)) bench();
@@ -248,15 +252,15 @@ function frame(now) {
 
 /* ---------- start ---------- */
 geo();
-const begin = () => { document.body.classList.add('ready'); const a = arm('hero', 'c1', 'light'); if (a) { hero(performance.now()); requestAnimationFrame(() => $('c1').classList.add('on')) } requestAnimationFrame(frame);
-  setTimeout(() => idle(() => { arm('push', 'c2', 'light'); pushDirty = true; idle(() => { arm('method', 'c4', 'light'); mP = -1; idle(() => { arm('replay', 'c3', 'dark'); tick() }) }) }), 1600) };
+const begin = () => { document.body.classList.add('ready'); const a = arm('hero', 'c1', 'light', { maxPixelRatio: 1.5 }); if (a) { hero(performance.now()); requestAnimationFrame(() => $('c1').classList.add('on')) } requestAnimationFrame(frame);
+  setTimeout(() => idle(() => { arm('push', 'c2', 'light'); pushDirty = true; idle(() => { arm('method', 'c4', 'light', { maxPixelRatio: 1.5 }); mP = -1; idle(() => { arm('replay', 'c3', 'dark'); tick() }) }) }), 1600) };
 (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 900))]) : Promise.resolve()).then(begin);
 if (!window.THREE || !window.MaatArm) for (const id of ['c1', 'c2', 'c3', 'c4']) $(id).style.display = 'none';
 fetch('data/runs.json').then(r => { if (!r.ok) throw 0; return r.json() }).then(d => {
   runs = d;
-  for (const c of [7, 6]) { const g = document.createElement('optgroup'); g.label = c === 7 ? 'Setup B' : 'Setup A'; d.forEach((r, i) => { if (r.cfg === c) { const o = document.createElement('option'); o.value = i; o.textContent = `${label(r)} · peak ${Math.max(...r.sensor.map(E.norm)).toFixed(0)} N`; g.append(o) } }); $('run').append(g) }
+  for (const c of [7, 6]) { const g = document.createElement('optgroup'); g.label = c === 7 ? 'Setup B' : 'Setup A'; d.forEach((r, i) => { if (r.cfg === c) { const o = document.createElement('option'); o.value = i; o.textContent = `T${r.id.split('-')[0].slice(1)} · op ${r.id.split('-')[1].slice(1)} · take ${r.id.split('-')[2].slice(1)} · ${Math.max(...r.sensor.map(E.norm)).toFixed(0)} N peak`; g.append(o) } }); $('run').append(g) }
   $('run').onchange = e => { load(+e.target.value); setPlay(true) };
   const mi = d.findIndex(r => r.cfg === 7 && r.id === 'T1-U14-S4'); M = { run: d[mi], res: E.recover(d[mi]), T: d[mi].t[d[mi].t.length - 1] }; M.tPeak = M.run.t[M.res.mag.indexOf(Math.max(...M.res.mag))]; mBuild();
-  load(mi); $('ex').click(); geo();
+  load(mi); geo();
 }).catch(() => { $('err').textContent = 'The recorded runs did not load. Reload the page to try again.' });
 }

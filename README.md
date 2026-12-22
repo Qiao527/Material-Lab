@@ -19,6 +19,8 @@ Average error while in contact (sensor above 10 N), against a real wrist force s
 | KUKA's built-in estimate | 9.6 N | 10.0 N |
 | Maat | 9.3 N | 12.0 N |
 
+Across all 28 runs with contact: Maat 10.5 N, KUKA's estimate 9.8 N. Maat was closer than KUKA's estimate in 10 of the 28 runs.
+
 Limits: tested only on one arm model that has torque sensing in every joint; logs run at about 10 Hz; free motion can produce false spikes; no downstream training benefit has been measured yet.
 
 ## Run locally
