@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maat · Contact force from old robot logs</title>
+<meta name="description" content="Maat reads contact force back out of robot recordings that were never made to measure it. Tested on 40 real KUKA runs from the public RH20T dataset.">
+<meta property="og:title" content="Maat · The force was always in the log">
+<meta property="og:description" content="Contact force recovered from old robot logs, with no force sensor and no new data collection.">
+<meta name="theme-color" content="#dcdedd">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cpath d='M17 44V20l15 15 15-15v24' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='47' cy='44' r='4' fill='%2312b5a0'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300;400;500&family=Instrument+Serif:ital@1&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="arr" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="down" viewBox="0 0 16 16"><path d="M8 2v11M4 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="play" viewBox="0 0 16 16"><path d="M4.5 2.8v10.4L13 8z" fill="currentColor"/></symbol><symbol id="pause" viewBox="0 0 16 16"><path d="M4 2.5h2.6v11H4zM9.4 2.5H12v11H9.4z" fill="currentColor"/></symbol></svg>
+
+<nav class="nav" id="nav" aria-label="Main">
+  <a href="#top" class="logo" aria-label="Maat, back to top"><b>Maat</b><span>M.</span></a>
+  <ul><li class="x"><a href="#method">Method</a></li><li><a href="#proof">Proof</a></li><li><a href="#replay">Replay</a></li><li><a href="#log">Your log</a></li></ul>
+</nav>
+
+<main>
+<section class="hero" id="top">
+  <div class="stick">
+    <canvas id="c1" class="arm-load" aria-label="A silver-white robot arm that turns as you scroll"></canvas>
+    <div class="veil"></div>
+    <div class="h-title" id="hTitle"><h1><span class="ln"><span>The force was always</span></span><span class="ln"><span><i>in the log.</i></span></span></h1></div>
+    <div class="h-foot fade-in" id="hFoot">
+      <p class="lead">Maat reads <i>contact force</i> back out of robot recordings that were never made to measure it.</p>
+      <div class="h-cta"><a class="btn ghost" href="#method">How it works</a><a class="btn" href="#replay">Replay a real run<svg><use href="#arr"/></svg></a></div>
+      <div class="facts"><span class="label">Tested on</span><b>40 recorded runs <small>RH20T</small></b><b>KUKA LBR iiwa 7 <small>2 setups</small></b><b>Within 2 N <small>of the robot’s own reading</small></b><b>0 <small>force sensors used</small></b></div>
+    </div>
+    <div class="h-second" id="hSecond"><p>Every time a robot touches something, its joints strain against it. That strain is often recorded, and then <i>left unread.</i></p></div>
+    <div class="cue" id="cue" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section class="dark say">
+  <div class="wrap">
+    <p data-r>Robots learn from recordings. Most recordings show what a camera saw, never <i>how hard</i> anything was pressed.</p>
+    <p data-r class="dimmed" style="--d:.08s">A force sensor only helps the next recording. It cannot go back in time.</p>
+    <p data-r style="--d:.16s">Yet many logs already hold joint torque. The force is in there, mixed with the arm’s own weight and friction. <i>Maat separates them.</i></p>
+    <p data-r class="foot" style="--d:.24s">In a 2026 study, the best visual model explained less than a fifth of how contact force varies. <a href="https://arxiv.org/abs/2611.34422">Read the paper</a></p>
+  </div>
+</section>
+
+<section class="pale" id="push">
+  <div class="wrap push">
+    <div class="txt">
+      <span class="label" data-r>The physics</span>
+      <h2 data-r>Push the arm. Watch it <i>feel.</i></h2>
+      <p class="lead" data-r>Drag the ring at the gripper. One push spreads into seven joints, each in its own proportion. Run it backwards, and the joints tell you the push.</p>
+      <div class="row" id="presets" data-r style="display:flex;gap:8px;flex-wrap:wrap"></div>
+      <div class="bars tab" id="bars" data-r aria-label="Torque felt in each joint"></div>
+      <div class="readout tab" data-r><b id="eqA">65 N</b><span id="eqB">pushed in</span></div>
+      <p class="note" data-r>Computed live from the arm’s geometry. This part is a physics model, not a recording.</p>
+    </div>
+    <div class="stage"><canvas id="c2" aria-label="Robot arm you can push"></canvas><button id="grab" aria-label="Push the gripper: drag, or use the arrow keys"></button><span id="hint">Drag to push</span></div>
+  </div>
+</section>
+
+<section class="method" id="method" aria-label="How Maat works">
+  <div class="stick">
+    <div class="m-stage" style="height:100%">
+      <div class="m-head"><h2>An electric fish senses the world by first <i>subtracting itself.</i></h2><span class="label" id="mClock">Recorded run · 0.0 s</span></div>
+      <div class="m-copy">
+        <div class="rail" id="rail"><div class="on">Ignore</div><div>Learn</div><div>Subtract</div></div>
+        <div class="m-steps"><div class="m-step on"><h3>Most of a run touches nothing.</h3><p class="lead">The arm’s own movement fills the log with signal. A robust fit keeps the 70% of moments that agree with one another and sets the rest aside.</p></div>
+        <div class="m-step"><h3>Those quiet moments teach the arm itself.</h3><p class="lead">From one old log, Maat learns 42 numbers for this arm: link weights, balance, sensor offset and friction. No calibration session, no factory model.</p></div>
+        <div class="m-step"><h3>What is left is contact.</h3><p class="lead">Logged torque minus the arm’s own share. The arm’s geometry turns it into newtons and a direction at the gripper.</p></div>
+      </div></div>
+      <div class="m-arm"><canvas id="c4" aria-label="A real recorded run replayed as you scroll"></canvas>
+        <div class="m-read tab" id="mRead" style="opacity:0"><div class="t"><b id="mP">0</b><small>Maat, N</small></div><div><b id="mS">0</b><small>Real sensor, N</small></div></div></div>
+      <div class="m-chart"><svg id="mChart" aria-label="Joint 2 torque over the run, the arm’s own share, and the contact left over"></svg></div>
+    </div>
+  </div>
+</section>
+
+<section class="dark" id="proof">
+  <div class="wrap">
+    <div class="head">
+      <h2 data-r>Close to the robot’s <i>own</i> force reading. Without using it.</h2>
+      <div data-r style="--d:.1s"><p class="lead">40 public runs on two KUKA setups. Whenever the arm was really pushing, how far was each method from a real force sensor?</p>
+        <div class="run-row"><button class="btn light sm" id="bench">Run all 40 again</button><span class="note tab" id="bt">Runs in your browser</span></div></div>
+    </div>
+    <div class="big tab" data-r>
+      <div class="us"><span class="label">Maat, setup A</span><b><span data-n="us6">9.3</span><small>N</small></b><span class="note">average error in contact</span></div>
+      <div><span class="label">Factory reading</span><b><span data-n="fac6">9.6</span><small>N</small></b><span class="note">KUKA’s built-in estimate</span></div>
+      <div><span class="label">No force data</span><b><span data-n="none6">68.3</span><small>N</small></b><span class="note">what is lost without it</span></div>
+    </div>
+    <div class="pf">
+      <div class="card" data-r><h3 style="margin-bottom:22px">Average error in contact</h3><div id="hbb"></div>
+        <p class="note">Contact means the sensor read above 10 N, which happens in 28 of the 40 runs. In free motion Maat is noisier than the factory reading and shows false spikes, some above 20 N. We compared three settings of one threshold on these same runs; contact error moved by at most 1.2 N.</p></div>
+      <div class="card" data-r style="--d:.08s"><h3>Every run with contact</h3><p class="note" style="margin:8px 0 4px">Teal dots: Maat beat the factory reading. Select a dot to replay that run.</p><svg id="sc" role="img" aria-label="Each run: Maat error against the factory reading error"></svg></div>
+    </div>
+    <div class="limits">
+      <div data-r><span class="label">Shows</span><h3>One old log is enough</h3><p class="note">On an arm that logs joint torque, a single recording teaches the arm’s own weight. No force sensor, factory model or new data collection was used.</p></div>
+      <div data-r style="--d:.08s"><span class="label">Does not show</span><h3>Arms without torque sensors</h3><p class="note">These arms sense torque in every joint. Most cheaper arms log only motor current, and force recovery there is not yet proven.</p></div>
+      <div data-r style="--d:.16s"><span class="label">Breaks when</span><h3>Impacts are sharp</h3><p class="note">These logs hold about 10 samples a second, so quick knocks blur. An arm that never lets go can have constant contact mistaken for its own weight.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="dark" id="replay">
+  <div class="wrap">
+    <div class="head">
+      <h2 data-r>Pick any run. The sensor stays <i>hidden</i> until you check.</h2>
+      <p class="lead" data-r style="--d:.1s">Your browser learns the arm from that one log, subtracts it, and turns what is left into force. The real sensor is used only to grade the answer.</p>
+    </div>
+    <div class="demo">
+      <div class="card view" data-r><canvas id="c3" aria-label="The recorded motion in 3D with the recovered force"></canvas>
+        <div class="top"><label class="sr" for="run">Recorded run</label><div class="select"><select id="run"></select></div></div>
+        <div class="now tab"><div class="us"><b id="nP">–</b><small>Maat, N</small></div><div><b id="nS">–</b><small>Real sensor, N</small></div><div><b id="nV">–</b><small>Factory reading, N</small></div></div></div>
+      <div class="plots">
+        <div class="card plot" data-r style="--d:.06s"><header><h3>What the log holds</h3><div class="seg" id="jj" role="group" aria-label="Joint shown"></div></header>
+          <svg id="p1" role="img" aria-label="Logged torque of one joint and the arm’s own share"></svg>
+          <div class="key"><span style="--c:#fff">Logged torque</span><span style="--c:#6f7576">Arm’s own weight and friction, learned</span></div></div>
+        <div class="card plot" data-r style="--d:.12s"><header><h3>Force recovered</h3><button class="switch" id="rev" role="switch" aria-checked="true"><span></span>Real sensor</button></header>
+          <svg id="p2" role="img" aria-label="Recovered force against the real sensor"></svg>
+          <div class="key"><span style="--c:var(--teal-hi)">Maat</span><span style="--c:#fff">Real sensor</span><span id="err" style="--c:transparent"></span></div></div>
+        <div class="card transport" data-r style="--d:.18s"><button class="icon-btn" id="pp" aria-label="Pause"><svg><use href="#pause"/></svg></button><label class="sr" for="scrub">Time in run</label><input id="scrub" class="range" type="range" min="0" value="0"><span class="tab" id="clock">0.0 s</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pale" id="log">
+  <div class="wrap">
+    <div class="head">
+      <h2 data-r>Now try <i>your</i> log.</h2>
+      <p class="lead" data-r style="--d:.1s">It never leaves your browser. This first version knows the KUKA LBR iiwa 7; other arms need their own description.</p>
+    </div>
+    <div class="tool">
+      <div class="card paper" data-r><label for="csv">A CSV with 15 columns: time in seconds, seven joint angles in radians, seven joint torques in Nm. Paste it, choose a file or drop one on the box.</label>
+        <div class="drop" id="drop"><textarea id="csv" spellcheck="false" aria-describedby="msg"></textarea></div>
+        <div class="actions"><button class="btn" id="go">Recover force<svg><use href="#arr"/></svg></button><button class="btn ghost" id="pick">Choose a file</button><button class="btn ghost" id="ex">Load an example</button><input type="file" id="file" accept=".csv,.txt" tabindex="-1" aria-label="CSV file"></div>
+        <p class="msg" id="msg" role="status"></p></div>
+      <div class="card paper" data-r style="--d:.08s"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h3>Recovered force</h3><button class="btn ghost sm" id="copy">Copy as CSV</button></div>
+        <svg id="p4" role="img" aria-label="Recovered force for your log"></svg>
+        <div class="ev" id="ev"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="dark" id="next" style="padding-bottom:34px">
+  <div class="wrap">
+    <h2 data-r style="max-width:14em">What has to be true <i>next.</i></h2>
+    <div class="road">
+      <div data-r><span class="pill on">Working</span><h3>Joint torque to force</h3><p class="note">One arm model, two setups, three tasks, 40 runs. The engine on this page.</p></div>
+      <div data-r><span class="pill">Next gate</span><h3>Motor current to force</h3><p class="note">Prove it on an arm without torque sensors, on days the method has never seen, against a calibrated physics baseline.</p></div>
+      <div data-r><span class="pill">Then</span><h3>Better robots, not just better numbers</h3><p class="note">Train the same policy with and without recovered force. If the robot does not improve, the data is not worth selling.</p></div>
+      <div data-r><span class="pill">The product</span><h3>Your archive, made force-aware</h3><p class="note">Teams hand over logs they already own. They get back force, its direction, a confidence for each moment, and a plain “cannot tell” where the log is not enough.</p></div>
+    </div>
+    <div class="end"><div><h2 data-r>The world was already recorded.<br><i>Let’s read it.</i></h2>
+      <div class="row" data-r style="--d:.1s"><a class="btn light" href="#log">Try your log<svg><use href="#arr"/></svg></a><a class="btn ghost" href="https://github.com/Qiao527/material-lab">Source on GitHub</a></div></div></div>
+    <footer>
+      <div><span class="logo">Maat</span><p class="note" style="margin-top:10px">Founded by Qiao Long. Research stage.</p></div>
+      <p class="note">Named after Ma’at, the Egyptian goddess whose feather was weighed against the heart: a way to measure what cannot be seen.</p>
+      <p class="note">Recorded runs: <a href="https://rh20t.github.io/">RH20T</a> by Fang et al., commercial-use scenes 1–5 of configurations 6 and 7, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Joint, force and factory readings were extracted, time-matched and rounded; this adapted data is shared under the same licence. The arm drawing is our own. Maat is not affiliated with KUKA or the RH20T authors.</p>
+    </footer>
+  </div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="js/arm.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>
